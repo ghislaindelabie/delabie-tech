@@ -18,7 +18,7 @@ Séance pratique : installer **OpenCode Desktop**, connecter les modèles gratui
 
 **Contenu du kit** : `AGENTS.md` (règles pour l'agent : pas de Python par défaut, unités, vérifications), extrait OSM de Laval + réseau SUMO de secours, arêtes du corridor de la ligne A, flux voitures de référence, guide de téléchargement GTFS, test `hello/`, et vérificateurs en lecture seule (`verifier.sh` / `verifier.ps1`).
 
-Ni Python ni Docker pour le tronc commun : SUMO fonctionne avec de simples fichiers XML et des binaires natifs sous Windows et macOS. Python est un bonus optionnel.
+Ni Docker ni Python pour le tronc commun : SUMO fonctionne avec de simples fichiers XML et des binaires natifs sous Windows et macOS. **Python est fortement recommandé** : installé avec OpenCode, il débloque toute la puissance de l'agent — règles en `.md` + scripts `.py`, traitement du GTFS, `randomTrips.py`, `gtfs2pt.py`, vérifications automatiques — sans faire des étudiants des développeurs.
 
 ## Éditions précédentes
 

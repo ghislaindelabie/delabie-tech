@@ -21,7 +21,7 @@ Hands-on session: install **OpenCode Desktop**, connect free models (OpenCode + 
 
 **In the kit**: `AGENTS.md` rules for the agent (no Python by default, units, verification), Laval OSM extract + fallback SUMO network, line A corridor edges, reference car flows, GTFS download guide, a `hello/` smoke test, and read-only verifiers (`verifier.sh` / `verifier.ps1`).
 
-No Python, no Docker required for the core track: SUMO runs from plain XML files and native binaries on Windows and macOS. Python is an optional bonus.
+No Docker, and no Python needed to run the core track: SUMO runs from plain XML files and native binaries on Windows and macOS. **Python is strongly recommended** though: installed with OpenCode, it unlocks the agent's full power — `.md` rules + `.py` scripts, GTFS processing, `randomTrips.py`, `gtfs2pt.py`, automated checks — without turning students into developers.
 
 ## Earlier editions
 

@@ -43,7 +43,7 @@ Le **support de cours** distribué dans le kit (`docs/support-de-cours.pdf`) cou
 | **SUMO 1.29** | ZIP portable `sumo-win64-1.29.0.zip` (177 Mo) depuis https://sumo.dlr.de/docs/Downloads.html → décompresser dans `C:\sumo` (pas besoin de droits admin) | `brew tap dlr-ts/sumo && brew install sumo` (recommandé si Homebrew est installé), sinon paquet `.pkg` officiel (1.28.0) depuis la même page |
 | **Kit de départ** | dossier `tp-opencode-starter` (ZIP) téléchargé depuis la page du cours, décompressé par exemple dans `Documents\tp-opencode-starter` | idem dans `~/Documents/tp-opencode-starter` |
 
-- **Pas de Docker. Pas de Python** (sauf si tu choisis le *Bonus Python* en fin de séance).
+- **Pas de Docker.** Python n'est pas nécessaire pour démarrer — mais **installe-le dès que tu peux** (§8) : c'est ce qui débloque la pleine puissance d'OpenCode.
 - SUMO n'a pas besoin de Python pour fonctionner : `sumo`, `netconvert`, `duarouter` sont des programmes autonomes.
 - **Windows** : si `sumo --version` n'est pas reconnu après avoir décompressé dans `C:\sumo`, utilise le chemin complet `C:\sumo\bin\sumo.exe` (ou ajoute `C:\sumo\bin` au PATH dans les paramètres système). Dis-le à OpenCode : il utilisera le bon chemin.
 - **macOS** : pour la fenêtre graphique `sumo-gui` uniquement, il faut XQuartz (`brew install --cask xquartz`) ; on ne l'utilise pas dans le TP (tout se fait en ligne de commande).
@@ -277,15 +277,19 @@ Crée `resultats.md` (à la racine ou dans `build/`) avec : source des données 
 
 ---
 
-## 8. Bonus Python (optionnel — pour les curieux, pas pour devenir développeur)
+## 8. Python — fortement recommandé : débloque la pleine puissance d'OpenCode
 
-**Rien ici n'est nécessaire pour le TP.** Tu peux passer cette section sans conséquence : le tronc commun (étapes 0 à 7) suffit. C'est juste une découverte, si tu veux voir ce que Python apporte en plus. Si tu choisis cette voie, **OpenCode installe et vérifie avec toi**, jamais sans ton accord — et n'hésite pas à lui demander d'expliquer chaque étape en une phrase.
+Le tronc commun (étapes 0 à 7) fonctionne sans Python : tu peux toujours terminer le TP. **Mais prends le temps d'installer Python** — pendant un temps libre, ou à la maison juste après — : c'est le levier qui fait passer OpenCode d'un assistant qui bricole des fichiers XML à un vrai coéquipier qui écrit et exécute des scripts, traite les données, calcule et vérifie avec toi.
 
-### 8.1 Installer Python
+**Pourquoi c'est plus puissant.** Les agents IA sont très forts avec Python, leur langage de prédilection : des fichiers `.md` pour donner les règles (`AGENTS.md`), des scripts `.py` pour agir, des sorties reproductibles à contrôler. Avec Python, OpenCode peut écrire un script de traitement du GTFS, générer la demande avec `randomTrips.py`, utiliser `gtfs2pt.py`, calculer des indicateurs et construire un vérificateur automatique — au lieu de tout faire à la main en XML.
+
+**Tu n'as pas besoin de savoir coder** : c'est l'agent qui écrit le code. Toi, tu lui demandes d'expliquer ce qu'il fait en termes simples, tu lances, tu vérifies. **OpenCode installe et vérifie avec toi**, jamais sans ton accord.
+
+### 8.1 Installer Python (guidé par OpenCode)
 - Windows : installe Python 3 depuis https://www.python.org/downloads/ (coche **« Add python.exe to PATH »**) ou `winget install -e --id Python.Python.3.12`. Vérifie : `py --version`.
 - macOS : `brew install python` (si Homebrew est là) ou l'installateur python.org. Vérifie : `python3 --version`.
 
-### 8.2 C'est quoi un « paquet » ? (culture générale, à ne pas retenir)
+### 8.2 C'est quoi un « paquet » ? (explication en 2 minutes, pas un cours)
 
 - **Un paquet (ou bibliothèque)** = du code Python déjà écrit par d'autres, qu'on ajoute à Python pour ne pas tout réécrire. Python de base (la « bibliothèque standard ») suffit pour beaucoup de choses ; certains outils, comme `gtfs2pt.py`, réclament des paquets en plus.
 - **`pip`** = l'outil qui installe ces paquets (fourni avec Python). `pip install pandas rtree` télécharge et installe les deux paquets depuis PyPI, le magasin officiel.
@@ -293,17 +297,19 @@ Crée `resultats.md` (à la racine ou dans `build/`) avec : source des données 
 - **`rtree`** = un index spatial : retrouver rapidement ce qui est proche d'un point sur une carte (utilisé en interne par `gtfs2pt.py`).
 - **`.venv`** = un dossier isolé qui contient une copie de Python et ses paquets pour ce projet, sans toucher au Python de l'ordinateur.
 
-> Si Python affiche `ModuleNotFoundError: No module named 'pandas'`, c'est simplement qu'un paquet manque : demande à OpenCode de l'installer et de t'expliquer à quoi il sert. Rien à mémoriser.
+> Si Python affiche `ModuleNotFoundError: No module named 'pandas'`, c'est simplement qu'un paquet manque : demande à OpenCode de l'installer et de t'expliquer à quoi il sert.
 
-**Bonus 1 — Python seul (sans paquets)** : `randomTrips.py` (fourni dans les outils SUMO) ne dépend que de `sumolib`, déjà livré avec SUMO. Demande à OpenCode de te montrer son aide (`python .../randomTrips.py --help`) puis de générer une demande aléatoire avec `--period 12 --seed 42` et de comparer avec ton scénario.
+**Premier pas avec Python (dès qu'il est installé)** : demande à OpenCode d'écrire un petit script stdlib (sans paquet) qui lit `data/gtfs/routes.txt` et compte les courses par ligne (`trips.txt`), puis de te l'expliquer ligne par ligne. Tu verras concrètement ce que tu gagnes : un calcul reproductible en 1 commande.
 
-**Bonus 2 — `pandas` + `rtree`** : crée le `.venv`, installe `pandas rtree`, puis demande à OpenCode de lire l'aide de `gtfs2pt.py` (outil SUMO qui transforme un GTFS en lignes de transport SUMO) et d'essayer de l'importer sur ta zone. C'est un défi exploratoire : garde ton scénario de référence intact.
+**Ensuite — `randomTrips.py` (Python seul, sans paquets)** : il ne dépend que de `sumolib`, déjà livré avec SUMO. Demande à OpenCode de te montrer son aide (`python .../randomTrips.py --help`) puis de générer une demande aléatoire avec `--period 12 --seed 42` et de comparer avec ton scénario.
+
+**Puis — `pandas` + `rtree`** : crée le `.venv`, installe `pandas rtree`, puis demande à OpenCode de lire l'aide de `gtfs2pt.py` (outil SUMO qui transforme un GTFS en lignes de transport SUMO) et d'essayer de l'importer sur ta zone. C'est un défi exploratoire : garde ton scénario de référence intact.
 
 ---
 
 ## 9. Après le TP
 
-- Conserve ton dossier et ton `journal-ia.md` : tu réutiliseras la méthode (fichier de règles `AGENTS.md`, cas de référence, vérificateur, graine fixe) pour l'**étape 2 (POC)** du projet Alpes 2030.
+- Conserve ton dossier et ton `journal-ia.md` : tu réutiliseras la méthode (fichier de règles `AGENTS.md`, cas de référence, vérificateur, graine fixe) pour l'**étape 2 (POC)** du projet Alpes 2030 — et Python (installé au §8) te fera gagner un temps considérable sur les scripts et les vérifications.
 - **Avant le 31 décembre 2026** : réclame l'offre étudiante **Google AI Plus** (12 mois gratuits, vérification SheerID).
 - **Avant le 5 janvier** : remise de l'étape 1 (proposition de projet).
 - Questions / blocages : note-les et pose-les à Ghislain (ou via le créneau de soutien du jeudi 17 décembre matin).

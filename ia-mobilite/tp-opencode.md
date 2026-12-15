@@ -26,7 +26,7 @@ This is not a programming course: you do not need to become a developer. At ever
 
 Windows: if `sumo --version` is not recognised, use the full path `C:\sumo\bin\sumo.exe` (same for `netconvert.exe`, `duarouter.exe`). macOS GUI (`sumo-gui`) needs XQuartz, but the TP is headless (`sumo` command line).
 
-SUMO is a microscopic traffic simulator: each vehicle is simulated second by second. Everything is XML files + CLI binaries: `netconvert` (OSM → road network), `duarouter` (trips → routes), `sumo` (run), `*.sumocfg` (config), outputs `summary.xml` and `tripinfo.xml`. No Python is needed to run it. Optional Python bonus: `randomTrips.py` (Python only), `gtfs2pt.py` (needs `pip install pandas rtree`).
+SUMO is a microscopic traffic simulator: each vehicle is simulated second by second. Everything is XML files + CLI binaries: `netconvert` (OSM → road network), `duarouter` (trips → routes), `sumo` (run), `*.sumocfg` (config), outputs `summary.xml` and `tripinfo.xml`. No Python is needed for the core track, but **installing Python is strongly recommended**: it unlocks the full power of OpenCode. Python is the agent's native language — `.md` rule files + `.py` scripts to act: GTFS processing, `randomTrips.py`, `gtfs2pt.py` (needs `pip install pandas rtree`), automated checks. You do not need to know how to code: the agent writes the code, you ask for a short explanation and verify.
 
 ## 1–2. OpenCode Desktop + OpenRouter, then test free models
 
@@ -69,3 +69,7 @@ Expected reference run: `loaded = inserted = ended = arrived = 305` (300 cars + 
 - Hand checks: 5 buses = 3600/720; 300 cars = 5 × 3600/60; total 305.
 - Stress test: change car `period` from 60 to 40 s (450 cars/h), rerun `duarouter` and `sumo`: the verifier fails (75 running, 40 teleports). A run with teleports is **not valid** — explain why and keep the reference run.
 - Run the reference again with `--seed 123`: counts stay valid, durations vary slightly. Record sources, hypotheses, commands, outputs in `resultats.md`.
+
+## 7. Python — strongly recommended (not a coding course)
+
+The core track works without Python, but install it with OpenCode (in a free slot or right after): ask it to install Python, verify the version, and write a first standard-library script counting trips per route from `routes.txt` + `trips.txt`. Then try `randomTrips.py` (bundled SUMO tools), and optionally `.venv` + `pip install pandas rtree` for `gtfs2pt.py`. Ask the agent to explain each step in one sentence — you never have to write the code yourself.
