@@ -153,7 +153,7 @@ Demande ensuite à OpenCode de lire `hello/summary.xml` et `hello/tripinfo.xml` 
 
 ---
 
-## 6. Le scénario Laval : réseau, bus TUL, voitures
+## 6. Le scénario Laval : réseau, exploration, bus TUL, voitures
 
 ### 6.1 Télécharger le GTFS TUL (toi-même)
 
@@ -179,7 +179,26 @@ netconvert --osm-files data/laval.osm -o build/laval.net.xml --geometry.remove -
 
 (Windows : `C:\sumo\bin\netconvert.exe` si nécessaire ; macOS : chemin complet ou PATH.) Résultat attendu : `build/laval.net.xml` d'environ 1,7 Mo, **≈ 880 arêtes** normales (879 avec SUMO 1.29, 885 avec 1.28 — l'écart est normal, les identifiants du corridor sont les mêmes). Les avertissements `pj_obj_create: Cannot find proj.db` ou `SUMO_HOME is not set` sont sans effet sur le calcul. **Secours** : si `netconvert` échoue, copie `data/laval.net.xml` vers `build/laval.net.xml` et note-le dans ton journal.
 
-### 6.3 Injecter la ligne A (bus)
+### 6.3 Explorer les données avant de simuler (un script écrit par OpenCode)
+
+**Avant de lancer la moindre simulation**, prends 10 minutes pour regarder les données et le réseau. C'est le premier vrai réflexe d'ingénieur augmenté : **c'est OpenCode qui écrit le code**, toi tu dis ce que tu veux savoir et tu vérifies.
+
+1. Si ce n'est pas déjà fait, **installe Python maintenant** (voir §8.1). C'est le moment où il devient vraiment utile. Tu n'as pas besoin de savoir coder : l'agent écrit le script, tu l'exécutes et tu comprends l'idée en deux phrases.
+2. Demande à OpenCode d'écrire un script dans `exploration/` et de le lancer :
+
+   > *Avant de simuler, explore les données. Écris un script dans `exploration/` qui calcule et affiche dans `exploration/statistiques.md` : le nombre de lignes, d'arrêts et de courses ; la ligne la plus fréquentée ; les passages de la ligne A direction Bozées à l'arrêt Marteau entre 07:00 et 09:00 avec l'intervalle moyen. Produis aussi trois graphiques PNG : le nombre de courses par ligne, les passages de la ligne A à Marteau dans le temps, et une carte du réseau SUMO (`build/laval.net.xml`) avec le corridor de la ligne A en rouge. Explique-moi chaque chiffre et chaque graphique en une phrase.*
+
+3. Ouvre les images produites (`exploration/*.png`) et `exploration/statistiques.md`. Demande à OpenCode de t'expliquer **ce que fait son script** (d'où viennent les données, ce que calcule chaque partie) — sans lire tout le code.
+
+Points de contrôle de l'exploration (à retrouver dans `exploration/statistiques.md`) :
+- **23 lignes**, **705 arrêts**, **6 111 courses** dans le GTFS ;
+- ligne la plus fréquentée : **A** (1 179 courses) ;
+- ligne A direction Bozées à Marteau, 07:00–09:00 : **9 passages**, intervalle moyen **12,25 min** ;
+- sur la carte du réseau : **42/42 arêtes** du corridor de la ligne A visibles en rouge, réseau ≈ 885 arêtes (SUMO 1.28) ou 879 (1.29).
+
+Les fichiers produits par OpenCode restent dans `exploration/` : tu les gardes pour ton compte rendu (et tu peux les montrer en soutenance).
+
+### 6.4 Injecter la ligne A (bus)
 
 Demande à OpenCode d'écrire `build/bus.rou.xml` :
 
@@ -194,7 +213,7 @@ Structure attendue :
 </routes>
 ```
 
-### 6.4 Générer la demande automobile
+### 6.5 Générer la demande automobile
 
 Demande à OpenCode d'écrire `build/voitures.trips.xml` à partir de `data/flux-voitures-reference.csv` :
 
@@ -202,7 +221,7 @@ Demande à OpenCode d'écrire `build/voitures.trips.xml` à partir de `data/flux
 
 Points de contrôle : 5 flux de 60 véhicules = **300 voitures** attendues sur l'heure.
 
-### 6.5 Configurer et lancer la simulation
+### 6.6 Configurer et lancer la simulation
 
 Écris (ou fais écrire par OpenCode) `build/scenario.sumocfg` :
 
@@ -279,7 +298,7 @@ Crée `resultats.md` (à la racine ou dans `build/`) avec : source des données 
 
 ## 8. Python — fortement recommandé : débloque la pleine puissance d'OpenCode
 
-Le tronc commun (étapes 0 à 7) fonctionne sans Python : tu peux toujours terminer le TP. **Mais prends le temps d'installer Python** — pendant un temps libre, ou à la maison juste après — : c'est le levier qui fait passer OpenCode d'un assistant qui bricole des fichiers XML à un vrai coéquipier qui écrit et exécute des scripts, traite les données, calcule et vérifie avec toi.
+Le tronc commun (étapes 0 à 7) fonctionne sans Python : tu peux toujours terminer le TP. **Mais prends le temps d'installer Python** — dès que possible, idéalement pour l'étape 6.3 — : c'est le levier qui fait passer OpenCode d'un assistant qui bricole des fichiers XML à un vrai coéquipier qui écrit et exécute des scripts, traite les données, calcule et vérifie avec toi. C'est aussi OpenCode qui écrira le script d'exploration de l'étape 6.3 et ses graphiques.
 
 **Pourquoi c'est plus puissant.** Les agents IA sont très forts avec Python, leur langage de prédilection : des fichiers `.md` pour donner les règles (`AGENTS.md`), des scripts `.py` pour agir, des sorties reproductibles à contrôler. Avec Python, OpenCode peut écrire un script de traitement du GTFS, générer la demande avec `randomTrips.py`, utiliser `gtfs2pt.py`, calculer des indicateurs et construire un vérificateur automatique — au lieu de tout faire à la main en XML.
 
@@ -288,6 +307,7 @@ Le tronc commun (étapes 0 à 7) fonctionne sans Python : tu peux toujours termi
 ### 8.1 Installer Python (guidé par OpenCode)
 - Windows : installe Python 3 depuis https://www.python.org/downloads/ (coche **« Add python.exe to PATH »**) ou `winget install -e --id Python.Python.3.12`. Vérifie : `py --version`.
 - macOS : `brew install python` (si Homebrew est là) ou l'installateur python.org. Vérifie : `python3 --version`.
+- Ensuite, pour le script d'exploration de l'étape 6.3 : demande à OpenCode de créer un `.venv` dans le dossier et d'y installer `pandas` et `matplotlib` (`.venv\Scripts\python -m pip install pandas matplotlib` sous Windows, `.venv/bin/python -m pip install pandas matplotlib` sous macOS). S'il n'y arrive pas, il peut écrire l'exploration en Python de base avec des fichiers SVG — le résultat visuel reste possible sans paquet.
 
 ### 8.2 C'est quoi un « paquet » ? (explication en 2 minutes, pas un cours)
 
@@ -299,11 +319,11 @@ Le tronc commun (étapes 0 à 7) fonctionne sans Python : tu peux toujours termi
 
 > Si Python affiche `ModuleNotFoundError: No module named 'pandas'`, c'est simplement qu'un paquet manque : demande à OpenCode de l'installer et de t'expliquer à quoi il sert.
 
-**Premier pas avec Python (dès qu'il est installé)** : demande à OpenCode d'écrire un petit script stdlib (sans paquet) qui lit `data/gtfs/routes.txt` et compte les courses par ligne (`trips.txt`), puis de te l'expliquer ligne par ligne. Tu verras concrètement ce que tu gagnes : un calcul reproductible en 1 commande.
+**Premier pas — l'exploration de l'étape 6.3** : c'est le script que tu demandes à OpenCode (statistiques + graphiques dans `exploration/`). Demande-lui de t'expliquer en deux phrases comment il lit les fichiers GTFS et ce que chaque graphique montre.
 
 **Ensuite — `randomTrips.py` (Python seul, sans paquets)** : il ne dépend que de `sumolib`, déjà livré avec SUMO. Demande à OpenCode de te montrer son aide (`python .../randomTrips.py --help`) puis de générer une demande aléatoire avec `--period 12 --seed 42` et de comparer avec ton scénario.
 
-**Puis — `pandas` + `rtree`** : crée le `.venv`, installe `pandas rtree`, puis demande à OpenCode de lire l'aide de `gtfs2pt.py` (outil SUMO qui transforme un GTFS en lignes de transport SUMO) et d'essayer de l'importer sur ta zone. C'est un défi exploratoire : garde ton scénario de référence intact.
+**Puis — `rtree` (et `pandas` déjà là) pour `gtfs2pt.py`** : dans le même `.venv`, installe `rtree`, puis demande à OpenCode de lire l'aide de `gtfs2pt.py` (outil SUMO qui transforme un GTFS en lignes de transport SUMO) et d'essayer de l'importer sur ta zone. C'est un défi exploratoire : garde ton scénario de référence intact.
 
 ---
 
