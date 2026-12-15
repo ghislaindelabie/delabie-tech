@@ -15,6 +15,21 @@ permalink: /fr/ia-mobilite/tp-opencode/
 
 **Objectif.** À la fin de l'après-midi, tu as installé et pris en main **OpenCode** (agent de code), installé **SUMO** (simulateur de trafic), construit un réseau de **Laval** à partir d'OpenStreetMap, injecté la **ligne A des TUL** (horaire GTFS officiel) et une demande automobile, lancé une simulation et **vérifié** que les résultats sont valables.
 
+---
+
+## La méthode : tu pilotes l'agent (tu n'es pas là pour apprendre à coder)
+
+Ce TP **n'est pas un cours de programmation** : tu n'as pas besoin de devenir développeur. Tu es un futur ingénieur qui utilise un agent IA comme un assistant très rapide — et qui garde le contrôle.
+
+**À chaque étape, demande à OpenCode de t'expliquer** ce qu'il fait et ce que ça veut dire. C'est comme ça que tu comprends l'outil, au lieu de seulement obtenir un résultat. Quelques questions à lui poser naturellement :
+- « Explique-moi en 3 phrases simples ce que fait cette commande / ce fichier, sans jargon. »
+- « Pourquoi as-tu choisi cette option ? Qu'est-ce qui se passerait sans elle ? »
+- « Qu'est-ce qu'un flux, un `vType`, une graine (`--seed`), une téléportation, un temps de parcours ? »
+- « D'où sort ce chiffre ? Montre-moi la commande et le fichier source. »
+- « Je ne comprends pas cette erreur : explique-la simplement et propose une correction. »
+
+Le **support de cours** distribué dans le kit (`docs/support-de-cours.pdf`) couvre les **modèles et concepts de mobilité** : demande à l'agent de s'y référer et de te rappeler la notion correspondante quand il explique un résultat (par exemple : simulation microscopique, flux, capacité, temps de parcours).
+
 > **Règle d'or : l'agent propose, écrit et exécute ; toi tu vérifies.**
 > Aucun chiffre ne va dans un rapport sans sa commande, sa source et un contrôle.
 
@@ -45,6 +60,7 @@ Le kit contient :
 | `data/flux-voitures-reference.csv` | 5 couples origine→destination pour la demande automobile |
 | `data/gtfs.md` | lien et commandes pour télécharger le GTFS TUL |
 | `hello/` | mini-scénario SUMO de test |
+| `docs/support-de-cours.pdf` | support de cours (modèles et concepts de mobilité) — référence pour toi et pour l'agent |
 | `verifier.sh` / `verifier.ps1` | vérificateur en lecture seule (macOS / Windows) |
 | `journal-ia.md` | à créer : journal d'usage de l'IA |
 
@@ -261,23 +277,23 @@ Crée `resultats.md` (à la racine ou dans `build/`) avec : source des données 
 
 ---
 
-## 8. Bonus Python (optionnel — si tu veux aller plus loin)
+## 8. Bonus Python (optionnel — pour les curieux, pas pour devenir développeur)
 
-Rien ici n'est nécessaire pour le tronc commun. Si tu choisis cette voie, **OpenCode installe et vérifie avec toi**, jamais sans ton accord.
+**Rien ici n'est nécessaire pour le TP.** Tu peux passer cette section sans conséquence : le tronc commun (étapes 0 à 7) suffit. C'est juste une découverte, si tu veux voir ce que Python apporte en plus. Si tu choisis cette voie, **OpenCode installe et vérifie avec toi**, jamais sans ton accord — et n'hésite pas à lui demander d'expliquer chaque étape en une phrase.
 
 ### 8.1 Installer Python
 - Windows : installe Python 3 depuis https://www.python.org/downloads/ (coche **« Add python.exe to PATH »**) ou `winget install -e --id Python.Python.3.12`. Vérifie : `py --version`.
 - macOS : `brew install python` (si Homebrew est là) ou l'installateur python.org. Vérifie : `python3 --version`.
 
-### 8.2 C'est quoi un « paquet » ? `pip`, `pandas`, `rtree`, `.venv` ?
+### 8.2 C'est quoi un « paquet » ? (culture générale, à ne pas retenir)
 
-- **Un paquet (ou bibliothèque)** = du code Python réutilisable écrit par d'autres, qu'on installe **en plus** de Python. La bibliothèque standard (`csv`, `xml.etree`, `math`…) est livrée avec Python ; les paquets tiers, non.
-- **`pip`** = le gestionnaire de paquets de Python (fourni avec Python). `pip install pandas rtree` télécharge et installe ces deux paquets depuis PyPI (le magasin officiel des paquets Python).
-- **`pandas`** = tableaux de données en code (comme un tableur programmable) : lit un CSV, filtre des lignes, groupe, calcule des moyennes. C'est ce qu'utilise `gtfs2pt.py` pour lire le GTFS.
-- **`rtree`** = index spatial : répond vite à « quels éléments de la carte sont proches de ce point ? ». Utilisé par `gtfs2pt.py` pour accrocher les arrêts GTFS au réseau OSM ; tu ne l'appelles jamais directement.
-- **`.venv`** = environnement virtuel : un dossier qui contient une copie isolée de Python et les paquets du projet, pour ne pas modifier le Python système. On l'active ou on appelle directement `.venv\Scripts\python` (Windows) / `.venv/bin/python` (macOS).
+- **Un paquet (ou bibliothèque)** = du code Python déjà écrit par d'autres, qu'on ajoute à Python pour ne pas tout réécrire. Python de base (la « bibliothèque standard ») suffit pour beaucoup de choses ; certains outils, comme `gtfs2pt.py`, réclament des paquets en plus.
+- **`pip`** = l'outil qui installe ces paquets (fourni avec Python). `pip install pandas rtree` télécharge et installe les deux paquets depuis PyPI, le magasin officiel.
+- **`pandas`** = des tableaux de données en code (comme un tableur programmable) : lire un CSV, filtrer, calculer des moyennes.
+- **`rtree`** = un index spatial : retrouver rapidement ce qui est proche d'un point sur une carte (utilisé en interne par `gtfs2pt.py`).
+- **`.venv`** = un dossier isolé qui contient une copie de Python et ses paquets pour ce projet, sans toucher au Python de l'ordinateur.
 
-> Règle simple : si un script Python s'arrête sur `ModuleNotFoundError: No module named 'pandas'`, il manque un paquet → `pip install pandas` (dans le `.venv`). Demande à OpenCode de le faire et explique-lui pourquoi.
+> Si Python affiche `ModuleNotFoundError: No module named 'pandas'`, c'est simplement qu'un paquet manque : demande à OpenCode de l'installer et de t'expliquer à quoi il sert. Rien à mémoriser.
 
 **Bonus 1 — Python seul (sans paquets)** : `randomTrips.py` (fourni dans les outils SUMO) ne dépend que de `sumolib`, déjà livré avec SUMO. Demande à OpenCode de te montrer son aide (`python .../randomTrips.py --help`) puis de générer une demande aléatoire avec `--period 12 --seed 42` et de comparer avec ton scénario.
 

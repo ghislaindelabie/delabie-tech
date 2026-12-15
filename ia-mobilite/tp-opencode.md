@@ -11,7 +11,11 @@ permalink: /ia-mobilite/tp-opencode/
 **Goal.** Install and drive **OpenCode** (coding agent), install **SUMO** (traffic simulator), build a road network of central **Laval** from OpenStreetMap, inject **TUL bus line A** (official GTFS timetable) and a synthetic car demand, run the simulation and **verify** the results.
 
 > The full detailed handout is in French: **[Guide étudiant complet]({{ '/fr/ia-mobilite/tp-opencode/' | relative_url }})**.
-> **Starter kit (ZIP)**: [tp-opencode-starter.zip]({{ '/assets/files/estaca-ia-mobilite/tp-opencode-starter.zip' | relative_url }}) (1.5 MB).
+> **Starter kit (ZIP)**: [tp-opencode-starter.zip]({{ '/assets/files/estaca-ia-mobilite/tp-opencode-starter.zip' | relative_url }}) (1.5 MB, including the course deck `docs/support-de-cours.pdf`).
+
+## Method: you drive the agent, you are not here to learn coding
+
+This is not a programming course: you do not need to become a developer. At every step, **ask OpenCode to explain** what it does and what the words mean ("explain in 3 simple sentences what this command does", "why this option?", "what is a flow, a vType, a seed, a teleport?", "where does this number come from?"). The course deck in the kit (`docs/support-de-cours.pdf`) covers mobility models and concepts and is the reference for both you and the agent.
 
 ## 0. Two apps, no Python, no Docker
 
