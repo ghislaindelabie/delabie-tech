@@ -40,13 +40,13 @@ Le **support de cours** distribué dans le kit (`docs/support-de-cours.pdf`) cou
 | | Windows | macOS |
 |---|---|---|
 | **OpenCode Desktop** | `opencode-desktop-win-x64.exe` sur https://opencode.ai/desktop | `.dmg` (Apple Silicon ou Intel) sur https://opencode.ai/desktop |
-| **SUMO 1.29** | ZIP portable `sumo-win64-1.29.0.zip` (177 Mo) depuis https://sumo.dlr.de/docs/Downloads.html → décompresser dans `C:\sumo` (pas besoin de droits admin) | `brew tap dlr-ts/sumo && brew install sumo` (recommandé si Homebrew est installé), sinon paquet `.pkg` officiel (1.28.0) depuis la même page |
+| **SUMO** | ZIP portable `sumo-win64-1.29.0.zip` (177 Mo) depuis https://sumo.dlr.de/docs/Downloads.html → décompresser dans `C:\sumo` (pas besoin de droits admin) | Paquet officiel `sumo-1.28.0.pkg` depuis https://sumo.dlr.de/docs/Downloads.html → double-clic, mot de passe admin (testé OK). Binaires dans `/Library/Frameworks/EclipseSUMO.framework/Versions/1.28.0/EclipseSUMO/bin/` |
 | **Kit de départ** | dossier `tp-opencode-starter` (ZIP) téléchargé depuis la page du cours, décompressé par exemple dans `Documents\tp-opencode-starter` | idem dans `~/Documents/tp-opencode-starter` |
 
 - **Pas de Docker.** Python n'est pas nécessaire pour démarrer — mais **installe-le dès que tu peux** (§8) : c'est ce qui débloque la pleine puissance d'OpenCode.
 - SUMO n'a pas besoin de Python pour fonctionner : `sumo`, `netconvert`, `duarouter` sont des programmes autonomes.
 - **Windows** : si `sumo --version` n'est pas reconnu après avoir décompressé dans `C:\sumo`, utilise le chemin complet `C:\sumo\bin\sumo.exe` (ou ajoute `C:\sumo\bin` au PATH dans les paramètres système). Dis-le à OpenCode : il utilisera le bon chemin.
-- **macOS** : pour la fenêtre graphique `sumo-gui` uniquement, il faut XQuartz (`brew install --cask xquartz`) ; on ne l'utilise pas dans le TP (tout se fait en ligne de commande).
+- **macOS** : `brew tap dlr-ts/sumo && brew install sumo` peut échouer sur Homebrew 7 (formule obsolète, erreur `cxxstdlib_check`) → **prends directement le `.pkg` officiel**. Le paquet n'ajoute pas `sumo` au PATH : ajoute `export PATH="/Library/Frameworks/EclipseSUMO.framework/Versions/1.28.0/EclipseSUMO/bin:$PATH"` à ton `~/.zshrc`, ou utilise le chemin complet. Pour la fenêtre graphique `sumo-gui` uniquement, il faut **XQuartz** (`brew install --cask xquartz` ou xquartz.org) ; le TP se fait en ligne de commande sans XQuartz (on peut ouvrir la GUI plus tard).
 
 Le kit contient :
 
@@ -135,7 +135,7 @@ Dans la session OpenCode, entraîne-toi à :
 
 Vérifie l'installation :
 - Windows : `C:\sumo\bin\sumo.exe --version` (ou `sumo --version` si le PATH est configuré)
-- macOS : `sumo --version`
+- macOS : `/Library/Frameworks/EclipseSUMO.framework/Versions/1.28.0/EclipseSUMO/bin/sumo --version` (ou `sumo --version` si le dossier `bin` est dans le PATH)
 → tu dois voir `Eclipse SUMO sumo 1.29.0` (ou 1.28.0).
 
 Puis lance le mini-scénario **`hello/`** (depuis la racine du kit) :
@@ -147,7 +147,7 @@ sumo -c hello.sumocfg --seed 42
 cd ..
 ```
 
-(Windows : si `netconvert` n'est pas reconnu, utilise `C:\sumo\bin\netconvert.exe` ; idem pour `sumo.exe`.)
+(Windows : si `netconvert` n'est pas reconnu, utilise `C:\sumo\bin\netconvert.exe` ; idem pour `sumo.exe`. macOS : ajoute le dossier `bin` du framework au PATH, ou appelle `…/bin/netconvert` et `…/bin/sumo` avec le chemin complet.)
 
 Demande ensuite à OpenCode de lire `hello/summary.xml` et `hello/tripinfo.xml` et de te dire : combien de véhicules chargés, insérés, arrivés ? Tu dois trouver **10 chargés, 10 insérés, 10 arrivés, 0 en circulation, 0 téléportation**.
 
@@ -177,7 +177,7 @@ mkdir build
 netconvert --osm-files data/laval.osm -o build/laval.net.xml --geometry.remove --roundabouts.guess --ramps.guess --junctions.join --tls.guess --tls.guess-signals --tls.discard-simple --no-turnarounds --remove-edges.isolated --keep-edges.by-vclass passenger,bus --no-warnings
 ```
 
-(Windows : `C:\sumo\bin\netconvert.exe` si nécessaire.) Résultat attendu : `build/laval.net.xml` d'environ 1,7 Mo, **879 arêtes** normales. **Secours** : si `netconvert` échoue, copie `data/laval.net.xml` vers `build/laval.net.xml` et note-le dans ton journal.
+(Windows : `C:\sumo\bin\netconvert.exe` si nécessaire ; macOS : chemin complet ou PATH.) Résultat attendu : `build/laval.net.xml` d'environ 1,7 Mo, **≈ 880 arêtes** normales (879 avec SUMO 1.29, 885 avec 1.28 — l'écart est normal, les identifiants du corridor sont les mêmes). Les avertissements `pj_obj_create: Cannot find proj.db` ou `SUMO_HOME is not set` sont sans effet sur le calcul. **Secours** : si `netconvert` échoue, copie `data/laval.net.xml` vers `build/laval.net.xml` et note-le dans ton journal.
 
 ### 6.3 Injecter la ligne A (bus)
 
@@ -251,7 +251,7 @@ Il contrôle : `running=0`, `arrived=ended=loaded`, `collisions=0`, `teleports=0
 
 Avec les fichiers du kit tels quels (graine 42), tu dois obtenir :
 - `loaded = inserted = ended = arrived = 305` (300 voitures + 5 bus), `running = 0`, `teleports = 0` ;
-- durée moyenne **voitures ≈ 154 s**, **bus ≈ 420 s** (7 min pour ~2,4 km, soit ≈ 20 km/h commercial) ;
+- durée moyenne **voitures ≈ 154 s** (154,4 en SUMO 1.29, 154,5 en 1.28), **bus = 420 s** (7 min pour ~2,4 km, soit ≈ 20 km/h commercial) ;
 - vérificateur : **OK, tous les contrôles passent**.
 
 ### 7.2 Contrôles à la main (à écrire dans ton compte rendu)

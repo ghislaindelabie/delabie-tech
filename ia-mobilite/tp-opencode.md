@@ -22,9 +22,9 @@ This is not a programming course: you do not need to become a developer. At ever
 | | Windows | macOS |
 |---|---|---|
 | **OpenCode Desktop** | `opencode-desktop-win-x64.exe` from https://opencode.ai/desktop | `.dmg` (Apple Silicon or Intel) from https://opencode.ai/desktop |
-| **SUMO 1.29** | portable ZIP `sumo-win64-1.29.0.zip` (177 MB) from https://sumo.dlr.de/docs/Downloads.html → unzip to `C:\sumo` | `brew tap dlr-ts/sumo && brew install sumo`, or the official `.pkg` (1.28.0) from the same page |
+| **SUMO** | portable ZIP `sumo-win64-1.29.0.zip` (177 MB) from https://sumo.dlr.de/docs/Downloads.html → unzip to `C:\sumo` | official `sumo-1.28.0.pkg` from the same page → double-click installer (admin password); binaries in `/Library/Frameworks/EclipseSUMO.framework/Versions/1.28.0/EclipseSUMO/bin/` |
 
-Windows: if `sumo --version` is not recognised, use the full path `C:\sumo\bin\sumo.exe` (same for `netconvert.exe`, `duarouter.exe`). macOS GUI (`sumo-gui`) needs XQuartz, but the TP is headless (`sumo` command line).
+Windows: if `sumo --version` is not recognised, use the full path `C:\sumo\bin\sumo.exe` (same for `netconvert.exe`, `duarouter.exe`). macOS: `brew tap dlr-ts/sumo && brew install sumo` can fail on Homebrew 7 (obsolete formula, `cxxstdlib_check`) — use the official `.pkg` instead; add the `bin` folder to PATH or use the full path. `sumo-gui` needs XQuartz, but the TP is headless (`sumo` command line).
 
 SUMO is a microscopic traffic simulator: each vehicle is simulated second by second. Everything is XML files + CLI binaries: `netconvert` (OSM → road network), `duarouter` (trips → routes), `sumo` (run), `*.sumocfg` (config), outputs `summary.xml` and `tripinfo.xml`. No Python is needed for the core track, but **installing Python is strongly recommended**: it unlocks the full power of OpenCode. Python is the agent's native language — `.md` rule files + `.py` scripts to act: GTFS processing, `randomTrips.py`, `gtfs2pt.py` (needs `pip install pandas rtree`), automated checks. You do not need to know how to code: the agent writes the code, you ask for a short explanation and verify.
 
@@ -56,7 +56,7 @@ Expected in `hello/summary.xml`: 10 loaded, 10 inserted, 10 arrived, 0 running, 
 2. **GTFS analysis (no Python; PowerShell on Windows, zsh/awk on macOS)**: busiest line = A; Monday school-period service = `LAVAL_26-Lundi_PS-Lundi-20`; direction Bozées = `direction_id=1`; at stop Marteau between 07:00 and 09:00: 9 passages (07:11, 07:25, 07:39, 07:51, 08:03, 08:17, 08:27, 08:39, 08:49), mean headway ≈ 12.25 min → modelling hypothesis: **one bus every 720 s**.
 3. **Network** (from `data/laval.osm`):
    `netconvert --osm-files data/laval.osm -o build/laval.net.xml --geometry.remove --roundabouts.guess --ramps.guess --junctions.join --tls.guess --tls.guess-signals --tls.discard-simple --no-turnarounds --remove-edges.isolated --keep-edges.by-vclass passenger,bus --no-warnings`
-   (fallback: copy `data/laval.net.xml` to `build/laval.net.xml`). Expected: 879 normal edges.
+   (fallback: copy `data/laval.net.xml` to `build/laval.net.xml`). Expected: ~880 normal edges (879 on SUMO 1.29, 885 on 1.28; same corridor edge IDs).
 4. **Buses** `build/bus.rou.xml`: vType `bus` (`vClass="bus"`, `length="12"`, `maxSpeed="15"`, `accel="1.2"`, `decel="4.0"`, `sigma="0"`), route `lineA_corridor` using the 42 space-separated edges of `data/corridor-ligne-a.txt`, flow `busA` from 25200 to 28800 with `period="720"`.
 5. **Cars** `build/voitures.trips.xml` from `data/flux-voitures-reference.csv`: vType `car`, 5 flows `v1`…`v5`, begin 25200, end 28800, `period="60"` (300 cars/h); route with `duarouter -n build/laval.net.xml -r build/voitures.trips.xml -o build/voitures.rou.xml --no-warnings`.
 6. **Config** `build/scenario.sumocfg`: net `laval.net.xml`, route-files `voitures.rou.xml,bus.rou.xml`, 25200→29400, outputs `tripinfo.xml` + `summary.xml`. Run: `sumo -c build/scenario.sumocfg --seed 42` (about 1 s).
