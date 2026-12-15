@@ -1,0 +1,293 @@
+---
+layout: page
+title: "TP OpenCode × SUMO — guide étudiant (IA & Mobilité, ESTACA)"
+lang: fr
+ref: ia-mobilite-tp-opencode
+permalink: /fr/ia-mobilite/tp-opencode/
+---
+
+# TP — OpenCode × SUMO : construire et vérifier un simulateur de trafic à Laval
+
+*ESTACA 5A ECO · module IA & Mobilité · mercredi 16 décembre 2026 · Ghislain Delabie*
+
+> **Kit de démarrage (ZIP, 1,5 Mo)** : [tp-opencode-starter.zip]({{ '/assets/files/estaca-ia-mobilite/tp-opencode-starter.zip' | relative_url }})
+
+
+**Objectif.** À la fin de l'après-midi, tu as installé et pris en main **OpenCode** (agent de code), installé **SUMO** (simulateur de trafic), construit un réseau de **Laval** à partir d'OpenStreetMap, injecté la **ligne A des TUL** (horaire GTFS officiel) et une demande automobile, lancé une simulation et **vérifié** que les résultats sont valables.
+
+> **Règle d'or : l'agent propose, écrit et exécute ; toi tu vérifies.**
+> Aucun chiffre ne va dans un rapport sans sa commande, sa source et un contrôle.
+
+---
+
+## 0. Ce qu'il faut télécharger et installer (2 logiciels, pas de Python)
+
+| | Windows | macOS |
+|---|---|---|
+| **OpenCode Desktop** | `opencode-desktop-win-x64.exe` sur https://opencode.ai/desktop | `.dmg` (Apple Silicon ou Intel) sur https://opencode.ai/desktop |
+| **SUMO 1.29** | ZIP portable `sumo-win64-1.29.0.zip` (177 Mo) depuis https://sumo.dlr.de/docs/Downloads.html → décompresser dans `C:\sumo` (pas besoin de droits admin) | `brew tap dlr-ts/sumo && brew install sumo` (recommandé si Homebrew est installé), sinon paquet `.pkg` officiel (1.28.0) depuis la même page |
+| **Kit de départ** | dossier `tp-opencode-starter` (ZIP) téléchargé depuis la page du cours, décompressé par exemple dans `Documents\tp-opencode-starter` | idem dans `~/Documents/tp-opencode-starter` |
+
+- **Pas de Docker. Pas de Python** (sauf si tu choisis le *Bonus Python* en fin de séance).
+- SUMO n'a pas besoin de Python pour fonctionner : `sumo`, `netconvert`, `duarouter` sont des programmes autonomes.
+- **Windows** : si `sumo --version` n'est pas reconnu après avoir décompressé dans `C:\sumo`, utilise le chemin complet `C:\sumo\bin\sumo.exe` (ou ajoute `C:\sumo\bin` au PATH dans les paramètres système). Dis-le à OpenCode : il utilisera le bon chemin.
+- **macOS** : pour la fenêtre graphique `sumo-gui` uniquement, il faut XQuartz (`brew install --cask xquartz`) ; on ne l'utilise pas dans le TP (tout se fait en ligne de commande).
+
+Le kit contient :
+
+| Fichier / dossier | Rôle |
+|---|---|
+| `README.md` | résumé du kit |
+| `AGENTS.md` | les règles que l'agent lit automatiquement (pas de Python par défaut, unités, vérifications…) |
+| `data/laval.osm` | extrait OpenStreetMap du centre de Laval (source du réseau) |
+| `data/laval.net.xml` | réseau SUMO pré-construit (secours) |
+| `data/corridor-ligne-a.txt` | les 42 arêtes du tronçon Marteau → Kellermann (ligne A, direction Bozées) |
+| `data/flux-voitures-reference.csv` | 5 couples origine→destination pour la demande automobile |
+| `data/gtfs.md` | lien et commandes pour télécharger le GTFS TUL |
+| `hello/` | mini-scénario SUMO de test |
+| `verifier.sh` / `verifier.ps1` | vérificateur en lecture seule (macOS / Windows) |
+| `journal-ia.md` | à créer : journal d'usage de l'IA |
+
+---
+
+## 1. Installer OpenCode Desktop et ouvrir le dossier
+
+1. Lance l'installation d'OpenCode Desktop.
+2. Au premier démarrage, **ouvre le dossier `tp-opencode-starter`** comme espace de travail (bouton *Open folder / Open project*).
+3. Ouvre une session : **OpenCode a déjà des modèles gratuits intégrés**, sans compte (souvent affichés `opencode/…-free`, par ex. Big Pickle, DeepSeek V4.1 Flash Free, Hy4 flash Free, MiMo-V2.6-Flash Free…).
+4. Tu peux tester tout de suite : demande-lui de lire `AGENTS.md` et de te le résumer en 3 phrases.
+
+**Bon réflexe** : après chaque réponse de l'agent, regarde ce qu'il a réellement modifié (onglet *diff* / fichiers) et pose-lui une question de vérification (« montre-moi la commande que tu as lancée », « d'où sort ce chiffre ? »).
+
+---
+
+## 2. Configurer OpenRouter pour avoir plus de modèles gratuits
+
+OpenCode a déjà des modèles gratuits ; **OpenRouter** est une deuxième source gratuite qui en ajoute d'autres (liste qui tourne chaque semaine).
+
+1. Va sur https://openrouter.ai et crée un compte gratuit (**aucune carte bancaire** pour l'offre gratuite).
+2. Menu **Keys** → **Create API key** → nomme-la par exemple `estaca-tp`, copie la clé `sk-or-...` (elle n'est affichée qu'une fois).
+3. Dans OpenCode, ajoute ce fournisseur : tape **`/connect`** dans la session (ou passe par les réglages *Providers / Fournisseurs*) → choisis **OpenRouter** → colle la clé.
+   - Si tu ne trouves pas l'entrée dans l'interface Desktop : demande à OpenCode de te guider, ou utilise la commande `opencode auth login openrouter --method key` dans un terminal.
+   - **Ne colle jamais une clé dans une conversation**, un fichier du kit ou un rendu. En cas de fuite, supprime la clé sur OpenRouter et recrée-en une.
+4. Vérifie : `/models` doit maintenant proposer des modèles **`openrouter/...`** (dont des modèles gratuits, souvent suffixés `:free`, p. ex. `glm-5.3` gratuit) **en plus** des modèles `opencode/...` déjà présents.
+
+**Ce qu'il faut savoir sur OpenRouter (limites indicatives, décembre 2026)**
+- `:free` : environ **20 requêtes/minute** et **50 requêtes/jour** sans crédit acheté ; **1 000/jour** après un éventuel achat unique de 10 $ (pas nécessaire pour le TP).
+- Les modèles gratuits peuvent **changer ou disparaître** sans préavis. Si un modèle ne répond plus, change de modèle.
+- **Données** : les offres gratuites peuvent utiliser tes échanges pour améliorer leurs modèles. Ici, on ne travaille que sur des **données publiques** (OpenStreetMap, GTFS TUL). N'envoie jamais mot de passe, clé, données personnelles ni document ESTACA non public.
+
+---
+
+## 3. Choisir et tester des modèles gratuits
+
+1. Tape **`/models`** : choisis un modèle gratuit **`opencode/...`** puis commence une session.
+2. Fais-lui faire une petite tâche de test (sans SUMO pour l'instant) :
+
+   > *Lis `README.md`. Crée le fichier `build/essai-modele.md` avec trois lignes : ton nom de modèle, le système d'exploitation de cette machine, et la commande qui affiche le dossier courant. Montre-moi la sortie de la commande.*
+
+3. Crée `journal-ia.md` à la racine et note : modèle utilisé, fournisseur (OpenCode / OpenRouter), tâche, réussite oui/non, remarques.
+4. Refais le même test avec un second modèle gratuit **`openrouter/...`**. Compare : l'agent a-t-il bien appelé ses outils (écrire un fichier, lancer une commande) ? a-t-il inventé la sortie ? a-t-il été rapide ?
+5. **Règle de survie** : si un modèle boucle, oublie d'écrire le fichier, invente des résultats ou renvoie une erreur de quota → `/models`, change de modèle, relance la tâche. Ne perds pas 10 minutes à « corriger » un modèle bloqué.
+
+---
+
+## 4. Manipulations de base dans le dossier de travail
+
+Dans la session OpenCode, entraîne-toi à :
+
+- Demander une explication de `AGENTS.md` : *« Quelles règles as-tu lues dans AGENTS.md ? Cite-les. »*
+- Créer un dossier `build/` et un fichier `build/notes.md` avec 3 idées pour la suite.
+- Faire lire un fichier, puis le modifier (ajoute une ligne).
+- Regarder le **diff** (ce qui a changé), accepter ou refuser une action proposée.
+- Lui demander d'exécuter une commande simple (`pwd` / `Get-Location` sur Windows, `ls` / `dir`).
+- Ouvrir une nouvelle session (**`/new`**) quand tu changes d'étape, pour un contexte propre.
+
+**À retenir** : OpenCode lit automatiquement `AGENTS.md` du dossier : c'est là que sont écrites les règles (unités, pas de Python par défaut, ne pas modifier le vérificateur, etc.).
+
+---
+
+## 5. Installer SUMO et faire le test « hello »
+
+**SUMO** (Simulation of Urban MObility) est un simulateur de trafic **microscopique** open source : chaque véhicule (voiture, bus, piéton…) est simulé individuellement, seconde par seconde (suivi, changements de voie, feux, carrefours). Tout se configure par des **fichiers XML** et se lance en **ligne de commande** :
+
+- `netconvert` : construit le réseau routier à partir d'OpenStreetMap (`.osm` → `.net.xml`)
+- `duarouter` : calcule les itinéraires à partir de trajets origine→destination
+- `sumo` : lance la simulation (headless) ; `sumo-gui` : la même avec une fenêtre graphique
+- `*.sumocfg` : fichier XML de configuration qui relie réseau, itinéraires, période et sorties
+- Sorties : `summary.xml` (comptages par pas de temps) et `tripinfo.xml` (un enregistrement par trajet terminé : durée, attente, distance…).
+
+Vérifie l'installation :
+- Windows : `C:\sumo\bin\sumo.exe --version` (ou `sumo --version` si le PATH est configuré)
+- macOS : `sumo --version`
+→ tu dois voir `Eclipse SUMO sumo 1.29.0` (ou 1.28.0).
+
+Puis lance le mini-scénario **`hello/`** (depuis la racine du kit) :
+
+```text
+cd hello
+netconvert -n hello.nod.xml -e hello.edg.xml -o hello.net.xml
+sumo -c hello.sumocfg --seed 42
+cd ..
+```
+
+(Windows : si `netconvert` n'est pas reconnu, utilise `C:\sumo\bin\netconvert.exe` ; idem pour `sumo.exe`.)
+
+Demande ensuite à OpenCode de lire `hello/summary.xml` et `hello/tripinfo.xml` et de te dire : combien de véhicules chargés, insérés, arrivés ? Tu dois trouver **10 chargés, 10 insérés, 10 arrivés, 0 en circulation, 0 téléportation**.
+
+---
+
+## 6. Le scénario Laval : réseau, bus TUL, voitures
+
+### 6.1 Télécharger le GTFS TUL (toi-même)
+
+Suis `data/gtfs.md` (PowerShell ou zsh) pour télécharger et décompresser le GTFS du réseau **TUL — Laval Agglomération** dans `data/gtfs/`. C'est une donnée publique officielle (licence ODbL, producteur Laval Agglomération).
+
+Demande ensuite à OpenCode, **sans Python** (PowerShell sur Windows, zsh/awk sur macOS), de répondre à :
+
+> *Dans `data/gtfs/`, trouve la ligne la plus fréquentée. Puis, pour la ligne A (`route_id=A`), identifie le service d'un lundi en période scolaire (décembre 2026) et la direction « Bozées » (`direction_id=1`). Donne les heures de passage à l'arrêt `Marteau` entre 07:00 et 09:00, calcule l'intervalle moyen, et propose une fréquence de modélisation arrondie à la minute. Montre la commande et les fichiers utilisés.*
+
+Points de contrôle (à retrouver par toi-même, pas à recopier) :
+- ligne la plus fréquentée : **A** ;
+- service lundi période scolaire : `LAVAL_26-Lundi_PS-Lundi-20` (valide du 07/12/2026 au 28/06/2027) ;
+- direction Bozées = `direction_id=1` ;
+- 9 passages à Marteau entre 07:00 et 09:00 (07:11, 07:25, 07:39, 07:51, 08:03, 08:17, 08:27, 08:39, 08:49) → intervalle moyen ≈ **12,25 min** ;
+- hypothèse retenue pour le modèle : **un bus toutes les 12 min = 720 s**.
+
+### 6.2 Construire le réseau de Laval
+
+```text
+mkdir build
+netconvert --osm-files data/laval.osm -o build/laval.net.xml --geometry.remove --roundabouts.guess --ramps.guess --junctions.join --tls.guess --tls.guess-signals --tls.discard-simple --no-turnarounds --remove-edges.isolated --keep-edges.by-vclass passenger,bus --no-warnings
+```
+
+(Windows : `C:\sumo\bin\netconvert.exe` si nécessaire.) Résultat attendu : `build/laval.net.xml` d'environ 1,7 Mo, **879 arêtes** normales. **Secours** : si `netconvert` échoue, copie `data/laval.net.xml` vers `build/laval.net.xml` et note-le dans ton journal.
+
+### 6.3 Injecter la ligne A (bus)
+
+Demande à OpenCode d'écrire `build/bus.rou.xml` :
+
+> *Crée `build/bus.rou.xml` avec un type de véhicule `bus` (`vClass="bus"`, longueur 12 m, `maxSpeed="15"` m/s, `accel="1.2"`, `decel="4.0"`, `sigma="0"`), une route `lineA_corridor` dont les arêtes sont celles de `data/corridor-ligne-a.txt` (42 arêtes, séparées par des espaces, pas de virgules), et un flux `busA` de type `bus` sur cette route de 07:00 à 08:00 (`begin="25200"`, `end="28800"`) avec une période de **720 s** (12 min, justifiée par le GTFS).*
+
+Structure attendue :
+```xml
+<routes>
+  <vType id="bus" vClass="bus" length="12" maxSpeed="15" accel="1.2" decel="4.0" sigma="0"/>
+  <route id="lineA_corridor" edges="...42 arêtes séparées par des espaces..."/>
+  <flow id="busA" type="bus" route="lineA_corridor" begin="25200" end="28800" period="720"/>
+</routes>
+```
+
+### 6.4 Générer la demande automobile
+
+Demande à OpenCode d'écrire `build/voitures.trips.xml` à partir de `data/flux-voitures-reference.csv` :
+
+> *Crée `build/voitures.trips.xml` à partir de `data/flux-voitures-reference.csv` : un type `car` (`vClass="passenger"`) et les 5 flux `v1`…`v5` avec leurs arêtes `from`/`to`, `begin="25200"`, `end="28800"`, `period="60"` (soit 60 véhicules/h par flux = 300 véhicules/h au total). Puis calcule les itinéraires avec `duarouter` : `duarouter -n build/laval.net.xml -r build/voitures.trips.xml -o build/voitures.rou.xml --no-warnings`.*
+
+Points de contrôle : 5 flux de 60 véhicules = **300 voitures** attendues sur l'heure.
+
+### 6.5 Configurer et lancer la simulation
+
+Écris (ou fais écrire par OpenCode) `build/scenario.sumocfg` :
+
+```xml
+<configuration>
+  <input>
+    <net-file value="laval.net.xml"/>
+    <route-files value="voitures.rou.xml,bus.rou.xml"/>
+  </input>
+  <time>
+    <begin value="25200"/>
+    <end value="29400"/>
+  </time>
+  <processing>
+    <time-to-teleport value="300"/>
+  </processing>
+  <output>
+    <tripinfo-output value="tripinfo.xml"/>
+    <summary-output value="summary.xml"/>
+  </output>
+  <report>
+    <no-step-log value="true"/>
+    <duration-log.statistics value="true"/>
+  </report>
+</configuration>
+```
+
+Puis lance depuis la racine du kit :
+
+```text
+sumo -c build/scenario.sumocfg --seed 42
+```
+
+(Windows : `C:\sumo\bin\sumo.exe`.) La simulation dure 1 h simulée mais seulement ~1 seconde réelle.
+
+---
+
+## 7. Vérifier, itérer, mettre des garde-fous
+
+### 7.1 Lancer le vérificateur (lecture seule)
+
+- **macOS** : `bash verifier.sh build/summary.xml build/tripinfo.xml 5`
+- **Windows** : `.\verifier.ps1 -Summary build\summary.xml -Tripinfo build\tripinfo.xml -ExpectedBuses 5`
+
+Il contrôle : `running=0`, `arrived=ended=loaded`, `collisions=0`, `teleports=0`, nombre de trajets dans `tripinfo` = `arrived`, **5 bus** terminés, et des durées moyennes plausibles pour bus et voitures. **Ne modifie jamais ce script.**
+
+Avec les fichiers du kit tels quels (graine 42), tu dois obtenir :
+- `loaded = inserted = ended = arrived = 305` (300 voitures + 5 bus), `running = 0`, `teleports = 0` ;
+- durée moyenne **voitures ≈ 154 s**, **bus ≈ 420 s** (7 min pour ~2,4 km, soit ≈ 20 km/h commercial) ;
+- vérificateur : **OK, tous les contrôles passent**.
+
+### 7.2 Contrôles à la main (à écrire dans ton compte rendu)
+
+1. **Nombre de bus** : 1 bus toutes les 720 s pendant 3 600 s → `3600 / 720 = 5` bus. Retrouve-t-on 5 lignes `busA.*` dans `tripinfo.xml` ?
+2. **Fréquence GTFS** : intervalle moyen calculé ≈ 12,25 min → arrondi à 12 min. Hypothèse notée.
+3. **Bilan des véhicules** : 300 voitures (5 flux × 3600/60) + 5 bus = 305 trajets terminés.
+4. **Ordre de grandeur** : 2,4 km en 420 s → vitesse moyenne ≈ 20,6 km/h. Le bus est plus lent que la voiture moyenne (154 s pour ~1,7 km ≈ 40 km/h en moyenne, arrêts et feux en moins) : est-ce cohérent ?
+
+### 7.3 Itérer : que se passe-t-il si la demande augmente ?
+
+1. Modifie la période des 5 flux de voitures : `60` → `40` s (450 véhicules/h). Demande à OpenCode de relancer `duarouter` puis `sumo` (dans un sous-dossier ou en écrasant `voitures.rou.xml`), puis de lancer le vérificateur.
+2. Résultat attendu : le vérificateur **échoue** (véhicules encore en circulation, **téléportations** > 0, durées qui explosent). En SUMO, une « téléportation » signifie que le réseau est saturé au point que des véhicules sont déplacés de force : **les chiffres de ce run ne sont pas exploitables**.
+3. **Leçon** : une sortie de simulation existe toujours, mais elle n'est valable que si les contrôles passent. Garde le run de référence (période 60 s), ou réduis la demande, et documente la limite.
+
+### 7.4 Reproductibilité
+
+Relance le run de référence avec une autre graine : `--seed 123`. Les comptages (`loaded`, `arrived`, `teleports`) doivent rester valides ; les durées moyennes peuvent varier légèrement. Note les deux résultats dans `journal-ia.md` / `resultats.md` : un résultat reproductible est un résultat qui précise sa graine et sa configuration.
+
+### 7.5 Ce que tu consignes à la fin
+
+Crée `resultats.md` (à la racine ou dans `build/`) avec : source des données (OSM + GTFS, licence), hypothèses (période 720 s, demande 300 véh/h), commandes lancées, sorties clés, résultat du vérificateur, et ce que tu as vérifié toi-même à la main.
+
+---
+
+## 8. Bonus Python (optionnel — si tu veux aller plus loin)
+
+Rien ici n'est nécessaire pour le tronc commun. Si tu choisis cette voie, **OpenCode installe et vérifie avec toi**, jamais sans ton accord.
+
+### 8.1 Installer Python
+- Windows : installe Python 3 depuis https://www.python.org/downloads/ (coche **« Add python.exe to PATH »**) ou `winget install -e --id Python.Python.3.12`. Vérifie : `py --version`.
+- macOS : `brew install python` (si Homebrew est là) ou l'installateur python.org. Vérifie : `python3 --version`.
+
+### 8.2 C'est quoi un « paquet » ? `pip`, `pandas`, `rtree`, `.venv` ?
+
+- **Un paquet (ou bibliothèque)** = du code Python réutilisable écrit par d'autres, qu'on installe **en plus** de Python. La bibliothèque standard (`csv`, `xml.etree`, `math`…) est livrée avec Python ; les paquets tiers, non.
+- **`pip`** = le gestionnaire de paquets de Python (fourni avec Python). `pip install pandas rtree` télécharge et installe ces deux paquets depuis PyPI (le magasin officiel des paquets Python).
+- **`pandas`** = tableaux de données en code (comme un tableur programmable) : lit un CSV, filtre des lignes, groupe, calcule des moyennes. C'est ce qu'utilise `gtfs2pt.py` pour lire le GTFS.
+- **`rtree`** = index spatial : répond vite à « quels éléments de la carte sont proches de ce point ? ». Utilisé par `gtfs2pt.py` pour accrocher les arrêts GTFS au réseau OSM ; tu ne l'appelles jamais directement.
+- **`.venv`** = environnement virtuel : un dossier qui contient une copie isolée de Python et les paquets du projet, pour ne pas modifier le Python système. On l'active ou on appelle directement `.venv\Scripts\python` (Windows) / `.venv/bin/python` (macOS).
+
+> Règle simple : si un script Python s'arrête sur `ModuleNotFoundError: No module named 'pandas'`, il manque un paquet → `pip install pandas` (dans le `.venv`). Demande à OpenCode de le faire et explique-lui pourquoi.
+
+**Bonus 1 — Python seul (sans paquets)** : `randomTrips.py` (fourni dans les outils SUMO) ne dépend que de `sumolib`, déjà livré avec SUMO. Demande à OpenCode de te montrer son aide (`python .../randomTrips.py --help`) puis de générer une demande aléatoire avec `--period 12 --seed 42` et de comparer avec ton scénario.
+
+**Bonus 2 — `pandas` + `rtree`** : crée le `.venv`, installe `pandas rtree`, puis demande à OpenCode de lire l'aide de `gtfs2pt.py` (outil SUMO qui transforme un GTFS en lignes de transport SUMO) et d'essayer de l'importer sur ta zone. C'est un défi exploratoire : garde ton scénario de référence intact.
+
+---
+
+## 9. Après le TP
+
+- Conserve ton dossier et ton `journal-ia.md` : tu réutiliseras la méthode (fichier de règles `AGENTS.md`, cas de référence, vérificateur, graine fixe) pour l'**étape 2 (POC)** du projet Alpes 2030.
+- **Avant le 31 décembre 2026** : réclame l'offre étudiante **Google AI Plus** (12 mois gratuits, vérification SheerID).
+- **Avant le 5 janvier** : remise de l'étape 1 (proposition de projet).
+- Questions / blocages : note-les et pose-les à Ghislain (ou via le créneau de soutien du jeudi 17 décembre matin).
