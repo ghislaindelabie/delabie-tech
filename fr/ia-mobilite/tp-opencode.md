@@ -10,7 +10,7 @@ permalink: /fr/ia-mobilite/tp-opencode/
 
 *ESTACA 5A ECO · module IA & Mobilité · mercredi 16 décembre 2026 · Ghislain Delabie*
 
-> **Kit de démarrage (ZIP, 1,5 Mo)** : [tp-opencode-starter.zip]({{ '/assets/files/estaca-ia-mobilite/tp-opencode-starter.zip' | relative_url }})
+> **Kit de démarrage (ZIP, 1,5 Mo)** : [tp-opencode-starter.zip]({{ '/assets/files/estaca-ia-mobilite/tp-opencode-starter.zip' | relative_url }}) — **Supports de cours** : [télécharger l'archive]({{ '/assets/files/estaca-ia-mobilite/supports-de-cours.zip' | relative_url }}) (mise à jour au fil des séances)
 
 
 **Objectif.** À la fin de l'après-midi, tu as installé et pris en main **OpenCode** (agent de code), installé **SUMO** (simulateur de trafic), construit un réseau de **Laval** à partir d'OpenStreetMap, injecté la **ligne A des TUL** (horaire GTFS officiel) et une demande automobile, lancé une simulation et **vérifié** que les résultats sont valables.
@@ -28,7 +28,9 @@ Ce TP **n'est pas un cours de programmation** : tu n'as pas besoin de devenir d�
 - « D'où sort ce chiffre ? Montre-moi la commande et le fichier source. »
 - « Je ne comprends pas cette erreur : explique-la simplement et propose une correction. »
 
-Le **support de cours** distribué dans le kit (`docs/support-de-cours.pdf`) couvre les **modèles et concepts de mobilité** : demande à l'agent de s'y référer et de te rappeler la notion correspondante quand il explique un résultat (par exemple : simulation microscopique, flux, capacité, temps de parcours).
+Les **supports de cours** sont distribués dans une archive séparée : **Supports de cours : [télécharger l'archive](https://delabie.tech/fr/ia-mobilite/)** (mise à jour au fil des séances). Télécharge-la et décompresse-la dans `docs/` pour obtenir `docs/supports-de-cours/` : demande à l'agent de s'y référer et de te rappeler la notion correspondante quand il explique un résultat (simulation microscopique, flux, capacité, temps de parcours…). Si le dossier est absent ou vide, l'agent le signale simplement et continue.
+
+**À chaque étape, compare avec `data/attendus.md`** (la table des points de contrôle) : demande à OpenCode « Compare avec `data/attendus.md` et dis-moi OK ou ÉCART ». En cas d'ÉCART, ne continue pas avant d'avoir trouvé la cause.
 
 > **Règle d'or : l'agent propose, écrit et exécute ; toi tu vérifies.**
 > Aucun chiffre ne va dans un rapport sans sa commande, sa source et un contrôle.
@@ -54,14 +56,18 @@ Le kit contient :
 |---|---|
 | `README.md` | résumé du kit |
 | `AGENTS.md` | les règles que l'agent lit automatiquement (pas de Python par défaut, unités, vérifications…) |
-| `data/laval.osm` | extrait OpenStreetMap du centre de Laval (source du réseau) |
-| `data/laval.net.xml` | réseau SUMO pré-construit (secours) |
+| `data/laval.net.xml` | **réseau SUMO de référence** (validé, à copier dans `build/laval.net.xml`) |
+| `data/laval.osm` | extrait OpenStreetMap du centre de Laval (source du réseau, pour le bonus « reconstruire avec `netconvert` ») |
 | `data/corridor-ligne-a.txt` | les 42 arêtes du tronçon Marteau → Kellermann (ligne A, direction Bozées) |
 | `data/flux-voitures-reference.csv` | 5 couples origine→destination pour la demande automobile |
 | `data/gtfs.md` | lien et commandes pour télécharger le GTFS TUL |
+| `data/mayenne_trafic.csv` + `data/mayenne_trafic.md` | comptages routiers réels de la Mayenne (Licence Ouverte 2.0) : TMJA par axe, ex. D57 et D31 — pour calibrer des scénarios crédibles (§7.5) |
+| `data/attendus.md` | **table des points de contrôle** : ce que tu dois voir à chaque étape (OK / ÉCART) |
 | `hello/` | mini-scénario SUMO de test |
-| `docs/support-de-cours.pdf` | support de cours (modèles et concepts de mobilité) — référence pour toi et pour l'agent |
-| `verifier.sh` / `verifier.ps1` | vérificateur en lecture seule (macOS / Windows) |
+| `docs/` | emplacement où décompresser l'archive séparée des supports de cours (`docs/supports-de-cours/`) — voir `docs/README.md` |
+| `pannes/` | 3 fichiers cassés pour l'exercice de débogage (§7.3) |
+| `exploration/` | dossier où OpenCode écrit les scripts et résultats d'exploration (§6.3) |
+| `verifier.sh` / `verifier.ps1` | vérificateur en lecture seule (macOS / Windows), modes `entrees` et `sortie` |
 | `journal-ia.md` | à créer : journal d'usage de l'IA |
 
 ---
@@ -170,14 +176,16 @@ Points de contrôle (à retrouver par toi-même, pas à recopier) :
 - 9 passages à Marteau entre 07:00 et 09:00 (07:11, 07:25, 07:39, 07:51, 08:03, 08:17, 08:27, 08:39, 08:49) → intervalle moyen ≈ **12,25 min** ;
 - hypothèse retenue pour le modèle : **un bus toutes les 12 min = 720 s**.
 
-### 6.2 Construire le réseau de Laval
+### 6.2 Préparer le réseau de Laval
+
+Le kit fournit le **réseau de référence** `data/laval.net.xml` (construit depuis `data/laval.osm` avec SUMO 1.29, validé, 879 arêtes, les 42 arêtes du corridor existent). Pour le tronc commun, **copie-le** dans `build/` (aucune reconstruction nécessaire) :
 
 ```text
 mkdir build
-netconvert --osm-files data/laval.osm -o build/laval.net.xml --geometry.remove --roundabouts.guess --ramps.guess --junctions.join --tls.guess --tls.guess-signals --tls.discard-simple --no-turnarounds --remove-edges.isolated --keep-edges.by-vclass passenger,bus --no-warnings
+cp data/laval.net.xml build/laval.net.xml
 ```
 
-(Windows : `C:\sumo\bin\netconvert.exe` si nécessaire ; macOS : chemin complet ou PATH.) Résultat attendu : `build/laval.net.xml` d'environ 1,7 Mo, **≈ 880 arêtes** normales (879 avec SUMO 1.29, 885 avec 1.28 — l'écart est normal, les identifiants du corridor sont les mêmes). Les avertissements `pj_obj_create: Cannot find proj.db` ou `SUMO_HOME is not set` sont sans effet sur le calcul. **Secours** : si `netconvert` échoue, copie `data/laval.net.xml` vers `build/laval.net.xml` et note-le dans ton journal.
+(Windows : `mkdir build` puis `copy data\laval.net.xml build\laval.net.xml`, ou laisse OpenCode le faire.) Vérifie que `build/laval.net.xml` existe (≈ 1,7 Mo). **Bonus optionnel** — reconstruire depuis OSM avec `netconvert` : demande à OpenCode de te montrer la commande (`netconvert --osm-files data/laval.osm -o build/laval.net.xml --geometry.remove --roundabouts.guess --ramps.guess --junctions.join --tls.guess --tls.guess-signals --tls.discard-simple --no-turnarounds --remove-edges.isolated --keep-edges.by-vclass passenger,bus --no-warnings`) ; selon la version de SUMO tu obtiens 879 à 885 arêtes, et les identifiants du corridor doivent rester les mêmes. En cas de souci, reviens au réseau de référence. Les avertissements `pj_obj_create: Cannot find proj.db` ou `SUMO_HOME is not set` sont sans effet sur le calcul.
 
 ### 6.3 Explorer les données avant de simuler (un script écrit par OpenCode)
 
@@ -221,7 +229,7 @@ Demande à OpenCode d'écrire `build/voitures.trips.xml` à partir de `data/flux
 
 Points de contrôle : 5 flux de 60 véhicules = **300 voitures** attendues sur l'heure.
 
-### 6.6 Configurer et lancer la simulation
+### 6.6 Configurer, contrôler les entrées, lancer la simulation
 
 Écris (ou fais écrire par OpenCode) `build/scenario.sumocfg` :
 
@@ -249,6 +257,13 @@ Points de contrôle : 5 flux de 60 véhicules = **300 voitures** attendues sur l
 </configuration>
 ```
 
+Avant de lancer SUMO, fais vérifier tes **fichiers d'entrée** par le vérificateur :
+
+- macOS : `bash verifier.sh entrees` (depuis la racine du kit ; par défaut il lit `build/`)
+- Windows : `.\verifier.ps1 -Mode entrees`
+
+Tu dois voir **OK** (42 arêtes, 5 bus attendus, 5 flux voitures, `end ≥ 29400`). Si un point est en `FAIL`, lis la piste, corrige le fichier concerné, puis relance ce contrôle.
+
 Puis lance depuis la racine du kit :
 
 ```text
@@ -263,14 +278,14 @@ sumo -c build/scenario.sumocfg --seed 42
 
 ### 7.1 Lancer le vérificateur (lecture seule)
 
-- **macOS** : `bash verifier.sh build/summary.xml build/tripinfo.xml 5`
-- **Windows** : `.\verifier.ps1 -Summary build\summary.xml -Tripinfo build\tripinfo.xml -ExpectedBuses 5`
+- **macOS** : `bash verifier.sh sortie build/summary.xml build/tripinfo.xml 5`
+- **Windows** : `.\verifier.ps1 -Mode sortie -Summary build\summary.xml -Tripinfo build\tripinfo.xml -ExpectedBuses 5`
 
-Il contrôle : `running=0`, `arrived=ended=loaded`, `collisions=0`, `teleports=0`, nombre de trajets dans `tripinfo` = `arrived`, **5 bus** terminés, et des durées moyennes plausibles pour bus et voitures. **Ne modifie jamais ce script.**
+Il contrôle : `running=0`, `arrived=ended=loaded`, `collisions=0`, `teleports=0`, nombre de trajets dans `tripinfo` = `arrived`, **5 bus** terminés, et des durées moyennes plausibles pour bus et voitures. Chaque `FAIL` donne une **piste** en clair. Une ligne `INFO` (non bloquante) compare la durée moyenne du bus simulé à l'horaire officiel GTFS Marteau → Kellermann (540 à 720 s, moyenne ≈ 673 s) : le modèle sans arrêts va plus vite que la réalité — c'est une limite à discuter, pas un test. **Ne modifie jamais ce script.**
 
-Avec les fichiers du kit tels quels (graine 42), tu dois obtenir :
-- `loaded = inserted = ended = arrived = 305` (300 voitures + 5 bus), `running = 0`, `teleports = 0` ;
-- durée moyenne **voitures ≈ 154 s** (154,4 en SUMO 1.29, 154,5 en 1.28), **bus = 420 s** (7 min pour ~2,4 km, soit ≈ 20 km/h commercial) ;
+Avec les fichiers du kit tels quels (réseau `data/laval.net.xml` copié dans `build/`, graine 42), tu dois obtenir :
+- `loaded = inserted = ended = arrived = 305` (300 voitures + 5 bus), `running = 0`, `collisions = 0`, `teleports = 0` ;
+- durée moyenne **voitures ≈ 154 s**, **bus = 420 s** (constant, sigma = 0) ;
 - vérificateur : **OK, tous les contrôles passent**.
 
 ### 7.2 Contrôles à la main (à écrire dans ton compte rendu)
@@ -278,19 +293,48 @@ Avec les fichiers du kit tels quels (graine 42), tu dois obtenir :
 1. **Nombre de bus** : 1 bus toutes les 720 s pendant 3 600 s → `3600 / 720 = 5` bus. Retrouve-t-on 5 lignes `busA.*` dans `tripinfo.xml` ?
 2. **Fréquence GTFS** : intervalle moyen calculé ≈ 12,25 min → arrondi à 12 min. Hypothèse notée.
 3. **Bilan des véhicules** : 300 voitures (5 flux × 3600/60) + 5 bus = 305 trajets terminés.
-4. **Ordre de grandeur** : 2,4 km en 420 s → vitesse moyenne ≈ 20,6 km/h. Le bus est plus lent que la voiture moyenne (154 s pour ~1,7 km ≈ 40 km/h en moyenne, arrêts et feux en moins) : est-ce cohérent ?
+4. **Ordre de grandeur** : 2,4 km en 420 s → vitesse moyenne ≈ 20,6 km/h. Compare aussi à l'horaire officiel GTFS Marteau → Kellermann (540 à 720 s, moyenne ≈ 673 s) : notre bus simulé sans arrêts est ~40 % plus rapide que la réalité.
 
-### 7.3 Itérer : que se passe-t-il si la demande augmente ?
+### 7.3 Exercice de débogage : les fichiers cassés (`pannes/`)
 
-1. Modifie la période des 5 flux de voitures : `60` → `40` s (450 véhicules/h). Demande à OpenCode de relancer `duarouter` puis `sumo` (dans un sous-dossier ou en écrasant `voitures.rou.xml`), puis de lancer le vérificateur.
-2. Résultat attendu : le vérificateur **échoue** (véhicules encore en circulation, **téléportations** > 0, durées qui explosent). En SUMO, une « téléportation » signifie que le réseau est saturé au point que des véhicules sont déplacés de force : **les chiffres de ce run ne sont pas exploitables**.
-3. **Leçon** : une sortie de simulation existe toujours, mais elle n'est valable que si les contrôles passent. Garde le run de référence (période 60 s), ou réduis la demande, et documente la limite.
+Le dossier `pannes/` contient **trois fichiers cassés**, chacun avec un seul problème. Pour chacun : remplace le fichier correspondant dans `build/`, relance SUMO, lance le vérificateur (`entrees` ou `sortie`), lis le message `FAIL` et sa piste, trouve la cause, corrige, relance jusqu'à **OK**. Garde une copie de tes fichiers de référence pour y revenir à la fin.
+
+1. `pannes/bus-periode-600.rou.xml` → remplace `build/bus.rou.xml` ; relance `sumo -c build/scenario.sumocfg --seed 42` puis le vérificateur `sortie`.
+2. `pannes/fin-trop-courte.sumocfg` → remplace `build/scenario.sumocfg` ; relance SUMO puis le vérificateur `sortie`.
+3. `pannes/demande-trop-forte.trips.xml` → remplace `build/voitures.trips.xml` ; relance `duarouter -n build/laval.net.xml -r build/voitures.trips.xml -o build/voitures.rou.xml --no-warnings`, puis SUMO et le vérificateur `sortie`.
+
+**Aucune correction n'est fournie dans le kit étudiant** — c'est à toi de lire le diagnostic et de trouver la cause. Ne modifie jamais le vérificateur.
+
+**Leçon** : une sortie de simulation existe toujours, mais elle n'est valable que si les contrôles passent ; quand des véhicules sont bloqués (téléportations), lis les avertissements `Teleporting` de SUMO (véhicule et voie cités) : c'est un blocage à un carrefour prioritaire, un artefact du réseau OSM simplifié, pas une capacité réelle de Laval.
 
 ### 7.4 Reproductibilité
 
-Relance le run de référence avec une autre graine : `--seed 123`. Les comptages (`loaded`, `arrived`, `teleports`) doivent rester valides ; les durées moyennes peuvent varier légèrement. Note les deux résultats dans `journal-ia.md` / `resultats.md` : un résultat reproductible est un résultat qui précise sa graine et sa configuration.
+Même graine = même résultat ; note toujours la graine (`--seed 42`) et la configuration dans `journal-ia.md` / `resultats.md`. Relancer avec une autre graine (`--seed 123`) garde les comptages valides et peut faire varier légèrement les durées moyennes (≈ 1 %) : quelques mots suffisent, pas besoin de comparaison détaillée.
 
-### 7.5 Ce que tu consignes à la fin
+### 7.5 Jouer des scénarios (à demander à OpenCode — même méthode que nous)
+
+Une fois le tronc commun terminé, tu peux **jouer des scénarios de politique de mobilité** en demandant à OpenCode de les construire avec toi, exactement comme on vient de le faire : il écrit le code, calibre, simule, tu vérifies et tu compares. Choisis-en un (ou propose le tien) :
+
+| Scénario | Ce qu'on change | Données / hypothèses |
+|---|---|---|
+| **A — Référence calibrée** | Demande **voitures** calibrée sur les compteurs réels de la Mayenne (D57 centre **26 793 véh/j** permanent 2024 ; D31 près de Laval **15 017 véh/j**) + **toutes les lignes de bus TUL** (GTFS) + **vélos** à la part modale de référence (**3 %**) | TMJA = moyennes journalières annuelles, pas des débits horaires ni une matrice OD. Hypothèses explicites : pointe du matin = 5 % du TMJA par heure ; échelle d'étude réduite à ~210 voitures/h (facteur κ ≈ 0,10) pour rester dans la capacité du réseau OSM simplifié ; clé D57/D31 = 64 % / 36 % (issue des comptages). |
+| **B — Plan vélo** | On passe la **part modale vélo de 3 % à 10 %**, à volume total de déplacements voiture+vélo constant : 16 trajets/h passent de la voiture au vélo | Mêmes hypothèses ; mesurer voitures/heure évitées, vélos en plus, temps de parcours voiture / bus / vélo. |
+| **C — Fermeture du Bd des Tisserands (D57) aux voitures** | On ferme D57 aux voitures (bus et vélos autorisés) ; les voitures sont reroutées | Réseau fermé reconstruit, `duarouter` sur le réseau fermé ; mesurer allongement des itinéraires voitures, effet sur bus/vélos. |
+| **D — Voie réservée bus / fréquence renforcée** | Réserver une voie ou doubler la fréquence de la ligne A en pointe | Comparer vitesse commerciale bus / voiture ; s'appuie sur les horaires GTFS réels. |
+| **E — Hypercentre piéton / ZFE** | Restreindre l'accès voiture au centre (ex. Baclerie/Boissel) et reporter sur bus/vélo | Mesurer report modal, accès et temps de parcours bus. |
+| **F — Ton scénario** | Propose une variante chiffrée et vérifiable | À valider avec l'enseignant. |
+
+**Résultats mesurés dans notre démo (07:00–08:00, toutes lignes de bus TUL = 59 bus, `--seed 42`)** — ordres de grandeur à retrouver :
+- **A — référence** : 275 véhicules arrivés (210 voitures, 6 vélos, 59 bus), 0 en circulation à la fin, 2 téléportations (micro-blocages bus) ; durée moyenne voitures ≈ 259 s, vélos ≈ 588 s, bus ≈ 516 s.
+- **B — Plan vélo (10 %)** : 275 arrivés (194 voitures, 22 vélos, 59 bus), 2 téléportations ; voitures ≈ 259 s, vélos ≈ 575 s, bus ≈ 516 s. → 16 trajets/h déplacés vers le vélo ; à ce niveau de charge le réseau n'est pas congestionné, l'effet sur le temps voiture est donc quasi nul (il faudrait monter près de la capacité, ~220 voitures/h, pour voir la congestion — et le vérificateur le détecte).
+- **C — fermeture Bd des Tisserands aux voitures** : 275 arrivés, 2 téléportations ; durée moyenne voitures ≈ 288 s (+29 s, +11 %), itinéraire moyen ≈ 2 415 m (+149 m), bus ≈ 516 s (inchangé, bus autorisés). → le report sur les rues parallèles se chiffre.
+
+**Prompt à donner à OpenCode (scénario A)** :
+> *Utilise `data/mayenne_trafic.csv` (compteurs de la Mayenne, Licence Ouverte 2.0) pour construire une demande voitures crédible, mais synthétique, sur les axes D57 et D31 du réseau de Laval : lis les compteurs, répartis un débit d'étude au prorata des TMJA, explicite chaque hypothèse (part de pointe, facteur d'échelle, part modale vélo 3 %). Écris un script de calibration dans `exploration/`, génère les flux voitures et vélos, route-les avec `duarouter`, construis le scénario avec toutes les lignes de bus TUL (horaires réels GTFS) et vérifie les résultats (téléportations, arrivées, temps de parcours par mode). Explique-moi chaque hypothèse en une phrase.*
+
+Pour B ou C, même méthode : demande le scénario, laisse OpenCode écrire le script de calibration/fermeture réseau et vérifie que les différences sont bien celles attendues.
+
+### 7.6 Ce que tu consignes à la fin
 
 Crée `resultats.md` (à la racine ou dans `build/`) avec : source des données (OSM + GTFS, licence), hypothèses (période 720 s, demande 300 véh/h), commandes lancées, sorties clés, résultat du vérificateur, et ce que tu as vérifié toi-même à la main.
 
